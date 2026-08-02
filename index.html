@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>全球活動時間對照表產生器（台灣時間）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --forest-deep:#132a1c;
+    --forest:#1f4d33;
+    --forest-mid:#2f7a4f;
+    --leaf:#6fbf73;
+    --leaf-pale:#e6f3e0;
+    --sand:#faf7ef;
+    --ink:#132a1c;
+    --amber:#e2a33b;
+    --red:#c0392b;
+    --card:#ffffff;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--sand);
+    font-family:'Noto Sans TC', sans-serif;
+    color:var(--ink);
+    padding:28px 16px 60px;
+  }
+  .wrap{max-width:760px;margin:0 auto;}
+
+  /* ---- Header banner ---- */
+  .banner{
+    position:relative;
+    border-radius:22px;
+    overflow:hidden;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(255,255,255,0.08), transparent 40%),
+      linear-gradient(160deg, var(--forest-deep) 0%, var(--forest) 55%, var(--forest-mid) 100%);
+    padding:30px 26px 26px;
+    color:#fff;
+    box-shadow:0 14px 30px -12px rgba(19,42,28,0.5);
+  }
+  .banner::before, .banner::after{
+    content:"";
+    position:absolute;
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(111,191,115,0.35), transparent 70%);
+  }
+  .banner::before{ width:220px; height:220px; top:-90px; right:-60px; }
+  .banner::after{ width:160px; height:160px; bottom:-70px; left:-40px; }
+  .banner .leaf-row{ display:flex; gap:6px; margin-bottom:14px; opacity:0.9; }
+  .banner .leaf-row span{ font-size:15px; }
+  .eyebrow{
+    display:inline-block;
+    font-family:'Space Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.14em;
+    background:rgba(255,255,255,0.14);
+    border:1px solid rgba(255,255,255,0.35);
+    padding:4px 10px;
+    border-radius:999px;
+    margin-bottom:12px;
+  }
+  .banner h1{
+    font-family:'Space Grotesk','Noto Sans TC',sans-serif;
+    font-weight:700;
+    font-size:26px;
+    line-height:1.3;
+    margin:0 0 8px;
+    position:relative;
+    z-index:1;
+  }
+  .banner p.sub{
+    margin:0;
+    font-size:13px;
+    color:#dff2e1;
+    position:relative;
+    z-index:1;
+  }
+  .banner p.sub b{ color:#fff; }
+
+  /* ---- Input card ---- */
+  .control{
+    background:var(--card);
+    border-radius:18px;
+    padding:18px 20px;
+    margin-top:-18px;
+    position:relative;
+    z-index:2;
+    box-shadow:0 10px 24px -14px rgba(19,42,28,0.35);
+    border:1px solid #e7ede4;
+  }
+  .control .grid{
+    display:grid;
+    grid-template-columns:1.4fr 1fr 0.9fr 0.9fr;
+    gap:10px;
+  }
+  @media (max-width:640px){ .control .grid{ grid-template-columns:1fr 1fr; } }
+  .field label{
+    display:block;
+    font-size:11px;
+    font-weight:700;
+    color:var(--forest);
+    margin-bottom:5px;
+    letter-spacing:0.02em;
+  }
+  .field input{
+    width:100%;
+    padding:9px 10px;
+    border:1.5px solid #d8e2d2;
+    border-radius:10px;
+    font-family:'Noto Sans TC',sans-serif;
+    font-size:13px;
+    color:var(--ink);
+    background:#fbfcf9;
+  }
+  .field input:focus{ outline:2px solid var(--leaf); border-color:var(--forest-mid); }
+  .genbtn{
+    margin-top:14px;
+    width:100%;
+    padding:11px;
+    border:none;
+    border-radius:12px;
+    background:linear-gradient(135deg, var(--forest-mid), var(--forest));
+    color:#fff;
+    font-family:'Noto Sans TC',sans-serif;
+    font-weight:700;
+    font-size:14px;
+    cursor:pointer;
+    transition:filter .15s;
+  }
+  .genbtn:hover{ filter:brightness(1.08); }
+  .genbtn:active{ transform:translateY(1px); }
+
+  /* ---- legend ---- */
+  .legend{
+    display:flex; gap:16px; align-items:center;
+    font-size:11px; color:#5b6b5f; margin:14px 2px 8px;
+    flex-wrap:wrap;
+  }
+  .legend .dot{ display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; }
+  .legend .d-base{ background:var(--forest-mid); }
+  .legend .d-next{ background:var(--red); }
+
+  /* ---- table header row ---- */
+  .thead{
+    display:grid;
+    grid-template-columns:96px 1fr 96px;
+    padding:0 6px 8px;
+    font-size:11px;
+    font-weight:700;
+    color:#6b7a6e;
+    letter-spacing:0.03em;
+  }
+  .thead .mid{ text-align:center; }
+  .thead .end{ text-align:right; }
+
+  /* ---- rows ---- */
+  .rows{ display:flex; flex-direction:column; gap:7px; }
+  .row{
+    display:grid;
+    grid-template-columns:96px 1fr 96px;
+    align-items:center;
+    background:var(--card);
+    border-radius:13px;
+    padding:9px 8px;
+    border:1px solid #e9efe5;
+    box-shadow:0 1px 0 rgba(19,42,28,0.03);
+  }
+  .row.is-here{
+    background:var(--leaf-pale);
+    border-color:#bfe0bf;
+  }
+  .pill{
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size:13px;
+    text-align:center;
+    padding:6px 4px;
+    border-radius:999px;
+    background:#f1f5ef;
+    color:var(--ink);
+    white-space:nowrap;
+  }
+  .pill.next{ background:#fbe9e7; color:var(--red); }
+  .pill.start{ justify-self:start; }
+  .pill.end{ justify-self:end; }
+  .mid{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:7px;
+    font-size:12.5px;
+    text-align:left;
+    padding:0 6px;
+  }
+  .mid .flag{ font-size:18px; }
+  .mid .name{ display:flex; flex-direction:column; line-height:1.5; }
+  .mid .name b{ font-weight:700; }
+  .mid .coord{
+    font-family:'Space Mono',monospace;
+    font-size:10px;
+    color:#7c8a7f;
+  }
+  .mid .tag{
+    font-size:9px;
+    font-family:'Space Mono',monospace;
+    background:var(--forest);
+    color:#fff;
+    padding:1px 6px;
+    border-radius:6px;
+    margin-left:4px;
+    vertical-align:middle;
+  }
+
+  .footnote{
+    margin-top:16px;
+    font-size:11px;
+    color:#7c8a7f;
+    line-height:1.6;
+    padding:0 4px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="banner">
+    <div class="leaf-row"><span>🍃</span><span>🥁</span><span>🍃</span></div>
+    <div class="eyebrow">全球花點活動 · 台灣時間對照</div>
+    <h1 id="bannerTitle">全球活動時段對照表</h1>
+    <p class="sub">主題活動當地時間：<b id="bannerRange">2026-08-01 / 14:00 至 17:00</b></p>
+  </div>
+
+  <div class="control">
+    <div class="grid">
+      <div class="field">
+        <label>活動名稱</label>
+        <input id="inTitle" type="text" value="全球活動時段對照表" maxlength="40">
+      </div>
+      <div class="field">
+        <label>當地日期</label>
+        <input id="inDate" type="date" value="2026-08-01">
+      </div>
+      <div class="field">
+        <label>開始時間</label>
+        <input id="inStart" type="time" value="14:00">
+      </div>
+      <div class="field">
+        <label>結束時間</label>
+        <input id="inEnd" type="time" value="17:00">
+      </div>
+    </div>
+    <button class="genbtn" onclick="render()">🔄 重新產生對照表</button>
+  </div>
+
+  <div class="legend">
+    <span><span class="dot d-base"></span>與活動當地同一天</span>
+    <span><span class="dot d-next"></span>台灣時間為次日（或更後）</span>
+    <span style="margin-left:auto;">🇹🇼 標示為台灣（基準時區）</span>
+  </div>
+
+  <div class="thead">
+    <div>活動開始</div>
+    <div class="mid">地區（依時序排列）</div>
+    <div class="end">活動結束</div>
+  </div>
+
+  <div class="rows" id="rows"></div>
+
+  <div class="footnote">
+    本表已將各地「當地時間」換算為台灣時間（UTC+8），依全球時序由早到晚排列，並附上代表城市經緯度座標，
+    適合作為地理課時區、經度與時差關係的教學參考。時區換算已概略反映 2026 年 8 月（北半球夏令 / 南半球冬令）
+    期間之日光節約時間規則；部分國家日光節約時間切換日期每年略有不同，實際使用時請留意。
+  </div>
+
+</div>
+
+<script>
+const REGIONS = [
+  { flag:'🇰🇮', name:'吉里巴斯 萊恩群島', offset:14, lat:1.8721, lng:-157.4278 },
+  { flag:'🇼🇸', name:'薩摩亞 阿皮亞', offset:13, lat:-13.8506, lng:-171.7513 },
+  { flag:'🇳🇿', name:'紐西蘭 威靈頓', offset:12, lat:-41.2865, lng:174.7762 },
+  { flag:'🇳🇨', name:'法屬新喀里多尼亞', offset:11, lat:-22.2758, lng:166.4581 },
+  { flag:'🇦🇺', name:'澳洲 雪梨', offset:10, lat:-33.8688, lng:151.2093 },
+  { flag:'🇦🇺', name:'澳洲 阿德萊德', offset:9.5, lat:-34.9285, lng:138.6007 },
+  { flag:'🇯🇵', name:'日本 東京', offset:9, lat:35.6762, lng:139.6503 },
+  { flag:'🇹🇼', name:'台灣 台北', offset:8, lat:25.0330, lng:121.5654, isBase:true },
+  { flag:'🇻🇳', name:'越南 胡志明市', offset:7, lat:10.8231, lng:106.6297 },
+  { flag:'🇧🇩', name:'孟加拉 達卡', offset:6, lat:23.8103, lng:90.4125 },
+  { flag:'🇮🇳', name:'印度 新德里', offset:5.5, lat:28.6139, lng:77.2090 },
+  { flag:'🇲🇻', name:'馬爾地夫 馬律', offset:5, lat:4.1755, lng:73.5093 },
+  { flag:'🇦🇪', name:'阿拉伯聯合大公國 杜拜', offset:4, lat:25.2048, lng:55.2708 },
+  { flag:'🇬🇷', name:'希臘 拉里薩', offset:3, lat:39.6390, lng:22.4191 },
+  { flag:'🇪🇸', name:'西班牙 薩拉戈薩', offset:2, lat:41.6488, lng:-0.8891 },
+  { flag:'🇬🇧', name:'英國 倫敦', offset:1, lat:51.5074, lng:-0.1278 },
+  { flag:'🇮🇸', name:'冰島 雷克雅維克', offset:0, lat:64.1466, lng:-21.9426 },
+  { flag:'🇨🇻', name:'維德角 普拉亞', offset:-1, lat:14.9315, lng:-23.5125 },
+  { flag:'🇧🇷', name:'巴西 費爾南多迪諾羅尼亞', offset:-2, lat:-3.8543, lng:-32.4297 },
+  { flag:'🇧🇷', name:'巴西 聖保羅', offset:-3, lat:-23.5505, lng:-46.6333 },
+  { flag:'🇺🇸', name:'美國 紐約', offset:-4, lat:40.7128, lng:-74.0060 },
+  { flag:'🇵🇪', name:'秘魯 利馬', offset:-5, lat:-12.0464, lng:-77.0428 },
+  { flag:'🇲🇽', name:'墨西哥 墨西哥城', offset:-6, lat:19.4326, lng:-99.1332 },
+  { flag:'🇺🇸', name:'美國 舊金山', offset:-7, lat:37.7749, lng:-122.4194 },
+  { flag:'🇺🇸', name:'美國 阿拉斯加 史沃德', offset:-8, lat:60.1042, lng:-149.4422 },
+  { flag:'🇵🇫', name:'法屬玻里尼西亞 甘比爾群島', offset:-9, lat:-23.1178, lng:-134.9692 },
+  { flag:'🇺🇸', name:'美國 夏威夷 檀香山', offset:-10, lat:21.3069, lng:-157.8583 },
+  { flag:'🇦🇸', name:'美屬薩摩亞 巴哥巴哥', offset:-11, lat:-14.2756, lng:-170.7020 },
+];
+
+const TAIWAN_OFFSET = 8;
+
+function pad(n){ return n.toString().padStart(2,'0'); }
+
+function formatHM(hoursDecimal){
+  let h = Math.floor(hoursDecimal);
+  let m = Math.round((hoursDecimal - h) * 60);
+  if(m === 60){ m = 0; h += 1; }
+  return pad(h % 24) + ':' + pad(m);
+}
+
+function addDays(dateObj, days){
+  const d = new Date(dateObj);
+  d.setDate(d.getDate() + days);
+  return d;
+}
+
+function formatMD(dateObj){
+  return (dateObj.getMonth()+1) + '/' + dateObj.getDate();
+}
+
+function render(){
+  const title = document.getElementById('inTitle').value.trim() || '全球活動時段對照表';
+  const dateStr = document.getElementById('inDate').value;
+  const startStr = document.getElementById('inStart').value;
+  const endStr = document.getElementById('inEnd').value;
+  if(!dateStr || !startStr || !endStr){
+    alert('請把日期、開始時間、結束時間都填好喔！');
+    return;
+  }
+
+  const baseDate = new Date(dateStr + 'T00:00:00');
+  const [sh, sm] = startStr.split(':').map(Number);
+  const [eh, em] = endStr.split(':').map(Number);
+  const startHours = sh + sm/60;
+  const endHours = eh + em/60;
+
+  document.getElementById('bannerTitle').innerText = title;
+  document.getElementById('bannerRange').innerText =
+    `${dateStr} / ${startStr} 至 ${endStr}`;
+
+  const rowsEl = document.getElementById('rows');
+  rowsEl.innerHTML = '';
+
+  let prevStartDayOffset = null;
+  let prevEndDayOffset = null;
+
+  REGIONS.forEach(r => {
+    const rawStart = startHours + (TAIWAN_OFFSET - r.offset);
+    const startDayOffset = Math.floor(rawStart / 24);
+    const startTOD = ((rawStart % 24) + 24) % 24;
+
+    const rawEnd = endHours + (TAIWAN_OFFSET - r.offset);
+    const endDayOffset = Math.floor(rawEnd / 24);
+    const endTOD = ((rawEnd % 24) + 24) % 24;
+
+    const startIsNext = startDayOffset !== 0;
+    const endIsNext = endDayOffset !== 0;
+
+    let startLabel = formatHM(startTOD);
+    if(startIsNext && startDayOffset !== prevStartDayOffset){
+      startLabel = formatMD(addDays(baseDate, startDayOffset)) + ' ' + startLabel;
+    }
+    let endLabel = formatHM(endTOD);
+    if(endIsNext && endDayOffset !== prevEndDayOffset){
+      endLabel = formatMD(addDays(baseDate, endDayOffset)) + ' ' + endLabel;
+    }
+    prevStartDayOffset = startDayOffset;
+    prevEndDayOffset = endDayOffset;
+
+    const row = document.createElement('div');
+    row.className = 'row' + (r.isBase ? ' is-here' : '');
+    row.innerHTML = `
+      <div class="pill start ${startIsNext ? 'next' : ''}">${startLabel}</div>
+      <div class="mid">
+        <span class="flag">${r.flag}</span>
+        <span class="name">${r.isBase ? '<b>' + r.name + '</b>' : r.name}${r.isBase ? '<span class="tag">基準</span>' : ''}
+          <span class="coord">📍 ${r.lat.toFixed(4)}, ${r.lng.toFixed(4)}</span>
+        </span>
+      </div>
+      <div class="pill end ${endIsNext ? 'next' : ''}">${endLabel}</div>
+    `;
+    rowsEl.appendChild(row);
+  });
+}
+
+render();
+</script>
+</body>
+</html>
